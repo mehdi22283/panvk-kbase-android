@@ -1,0 +1,49 @@
+name: PanVK Android ARM64 build (experimental)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout PanVK Kbase Android
+        uses: actions/checkout@v4
+        with:
+          repository: zenithblue-oss/panvk-kbase-android
+          ref: main
+          path: panvk-kbase-android
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip python3-mako ninja-build meson             pkg-config libdrm-dev libwayland-dev wayland-protocols             libxcb1-dev libxcb-shm0-dev libx11-xcb-dev
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          add-to-path: true
+
+      - name: Fetch Mesa and apply repository patches
+        working-directory: panvk-kbase-android
+        run: |
+          ./scripts/fetch-mesa.sh
+          ./scripts/apply-patches.sh --profile g610-v10-csf
+
+      - name: Build Android ARM64 driver
+        working-directory: panvk-kbase-android
+        run: |
+          ./scripts/build-android.sh --profile g610-v10-csf --api 29
+
+      - name: Validate ELF / ICD exports
+        working-directory: panvk-kbase-android
+        run: |
+          ./scripts/validate-binary.sh --abi android dist/android-g610-v10-csf/libvulkan_panfrost.so
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: panvk-g610-v10-csf-android-arm64-EXPERIMENTAL
+          path: panvk-kbase-android/dist/android-g610-v10-csf/
+          if-no-files-found: error
