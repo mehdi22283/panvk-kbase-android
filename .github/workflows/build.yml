@@ -4,6 +4,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+          - name: Install compatible Meson
+        run: |
+          python3 -m pip install --upgrade "meson>=1.4.0,<2"
+          echo "Meson location:"
+          which meson
+          echo "Meson version:"
+          meson --version
+          python3 -m pip show meson
+
+      - name: Clean previous build
+        run: |
+          rm -rf build/host-tools
+          rm -rf build/android-bionic
+
+      - name: Build PanVK
+        run: |
+          ./scripts/build-android.sh --profile g610-v10-csf --api 29
       - uses: actions/checkout@v4
       - name: Verify sources.lock pinned
         run: python3 -c "import json;d=json.load(open('sources.lock'));assert len(d['mesaCommit'])==40,d"
