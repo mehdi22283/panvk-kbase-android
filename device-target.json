@@ -1,0 +1,23 @@
+{
+  "package_type": "research_profile_and_build_scaffold",
+  "device": "Xiaomi 12T (22071212AG)",
+  "soc": "MediaTek Dimensity 8100-Ultra / MT6895",
+  "gpu": {
+    "name": "Mali-G610 MC6",
+    "gpu_id": "0xa8670000",
+    "pan_arch": 10,
+    "frontend": "CSF"
+  },
+  "kernel": "Linux 5.10.246",
+  "kbase_uapi": "1.18",
+  "abi": "arm64-v8a",
+  "page_size": 4096,
+  "root_required": false,
+  "validation_status": "NOT_BUILT_NOT_VALIDATED",
+  "notes": [
+    "Device values are based on the diagnostic details previously supplied by the user.",
+    "Do not treat this manifest as a driver profile accepted by Mesa without checking the repository's current profile schema.",
+    "The public g610-v10-csf profile is marked planned/not yet validated.",
+    "The exact custom faux123 patch set is not public, so this package cannot reproduce that binary."
+  ]
+}
