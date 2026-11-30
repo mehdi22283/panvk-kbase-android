@@ -4,6 +4,24 @@ name: PanVK Android ARM64 build (experimental)
   with:
     python-version: "3.12"
 
+          - name: Install compatible Meson
+        run: |
+          python3 -m pip install --upgrade "meson>=1.4.0,<2"
+          echo "Meson location:"
+          which meson
+          echo "Meson version:"
+          meson --version
+          python3 -m pip show meson
+
+      - name: Clean previous build
+        run: |
+          rm -rf build/host-tools
+          rm -rf build/android-bionic
+
+      - name: Build PanVK
+        run: |
+          ./scripts/build-android.sh --profile g610-v10-csf --api 29
+
 - name: Upgrade Meson
   run: |
     python -m pip install --upgrade "meson>=1.4.0"
