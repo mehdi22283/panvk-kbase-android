@@ -18,7 +18,7 @@ if [ -n "${PANVK_HOST_TOOLS_CACHE:-}" ]; then
 fi
 echo "mesa: $(git -C "$MESA" rev-parse --short HEAD 2>/dev/null || echo MISSING)"
 if [ ! -f "$OUT/build.ninja" ]; then
-  meson setup "$OUT" "$MESA" -Dbuildtype=release -Dgallium-drivers= -Dvulkan-drivers=panfrost -Dplatforms= -Dglx=disabled -Degl=disabled -Dgbm=disabled -Dopengl=false -Dgles1=disabled -Dgles2=disabled -Dmesa-clc=enabled -Dinstall-mesa-clc=true -Dprecomp-compiler=enabled -Dinstall-precomp-compiler=true -Dllvm=enabled -Dzstd=disabled
+  meson setup "$OUT" "$MESA" -Dbuildtype=release -Dgallium-drivers= -Dvulkan-drivers=panfrost -Dplatforms= -Dglx=disabled -Degl=disabled -Dgbm=disabled -Dopengl=false -Dgles1=disabled -Dgles2=disabled -Dmesa-clc=enabled -Dinstall-mesa-clc=true -Dprecomp-compiler=enabled -Dinstall-precomp-compiler=true -Dllvm=disabled -Dzstd=disabled
 fi
 ninja -j"${PANVK_JOBS:-$(nproc)}" -C "$OUT" src/compiler/clc/mesa_clc src/compiler/spirv/vtn_bindgen2 src/panfrost/clc/panfrost_compile
 mkdir -p "$OUT/bin"
