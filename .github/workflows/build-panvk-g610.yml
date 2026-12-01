@@ -7,6 +7,7 @@ on:
     paths:
       - "patches/csf-v10/**"
       - ".github/workflows/build-panvk-g610.yml"
+      - "scripts/bootstrap-host-tools.sh"
 
 permissions:
   contents: read
