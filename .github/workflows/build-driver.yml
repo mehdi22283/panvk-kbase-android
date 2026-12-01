@@ -1,0 +1,97 @@
+# Qoy: .github/workflows/build-driver.yml  (repo-nun KÖKÜNDƏ)
+# Işlət: Actions -> "build-driver" -> Run workflow
+# Repo faylları iç-içə qovluqda olsa belə (məs. panvk-kbase-android-main/), kök avtomatik tapılır.
+name: build-driver
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Profil (universal: g615-v11-csf, G610 də bunun içindədir)"
+        default: g615-v11-csf
+      version:
+        description: "Paket versiyası"
+        default: v0.0.0-g610
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PanVK kökünü tap
+        run: |
+          set -eu
+          F="$(find . -type f -path '*/scripts/fetch-mesa.sh' | head -n1)"
+          if [ -z "$F" ]; then
+            echo "scripts/fetch-mesa.sh repo-da tapılmadı. Repo-dakı fayllar:" >&2
+            ls -la; find . -maxdepth 3 -not -path './.git*' | head -50
+            exit 1
+          fi
+          ROOT="$(cd "$(dirname "$F")/.." && pwd)"
+          echo "PANVK_ROOT=$ROOT" >> "$GITHUB_ENV"
+          echo "root=$ROOT"; ls "$ROOT"
+
+      - name: Sistem paketləri
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git ccache cmake pkg-config bison flex byacc zip unzip \
+            clang-18 llvm-18-dev libclang-18-dev libclang-cpp18-dev libclc-18-dev \
+            libllvmspirvlib-18-dev spirv-headers spirv-tools glslang-tools \
+            zlib1g-dev libzstd-dev libexpat1-dev libelf-dev
+          sudo ln -sf /usr/bin/llvm-config-18 /usr/local/bin/llvm-config
+          sudo ln -sf /usr/bin/clang-18 /usr/local/bin/clang
+          pip install --user meson ninja mako pyyaml ply packaging setuptools
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          link-to-sdk: false
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.ccache
+            ${{ env.PANVK_ROOT }}/build/host-tools
+          key: panvk-${{ hashFiles('**/sources.lock') }}-${{ inputs.profile }}
+          restore-keys: panvk-${{ hashFiles('**/sources.lock') }}-
+
+      - name: Mesa-nı yüklə və patch-ləri tətbiq et
+        run: |
+          set -eux
+          cd "$PANVK_ROOT"
+          chmod +x scripts/*.sh
+          ./scripts/fetch-mesa.sh
+          ./scripts/apply-patches.sh --profile "${{ inputs.profile }}"
+
+      - name: Driveri build et (Android arm64)
+        env:
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          set -eux
+          cd "$PANVK_ROOT"
+          export PATH="/usr/lib/ccache:$PATH"
+          ./scripts/build-android.sh --profile "${{ inputs.profile }}"
+          ls -la dist/android-${{ inputs.profile }}/
+
+      - name: Yoxla və paketlə (adpkg zip)
+        run: |
+          set -eux
+          cd "$PANVK_ROOT"
+          ./scripts/validate-binary.sh --abi android dist/android-${{ inputs.profile }}/libvulkan_panfrost.so || true
+          ./scripts/package-android-adpkg.sh --profile "${{ inputs.profile }}" --version "${{ inputs.version }}"
+          ls -la dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panvk-${{ inputs.profile }}
+          path: |
+            ${{ env.PANVK_ROOT }}/dist/*.adpkg.zip
+            ${{ env.PANVK_ROOT }}/dist/android-${{ inputs.profile }}/libvulkan_panfrost.so
+          if-no-files-found: error
