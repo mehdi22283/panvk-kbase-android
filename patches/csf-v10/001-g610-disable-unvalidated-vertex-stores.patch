@@ -15,7 +15,7 @@ This is a compatibility guard, not a functional implementation fix.
 diff --git a/src/panfrost/vulkan/panvk_vX_physical_device.c b/src/panfrost/vulkan/panvk_vX_physical_device.c
 --- a/src/panfrost/vulkan/panvk_vX_physical_device.c
 +++ b/src/panfrost/vulkan/panvk_vX_physical_device.c
-@@ -348,4 +348,8 @@ panvk_per_arch(get_physical_device_features)(
+@@ -348,4 +348,6 @@ panvk_per_arch(get_physical_device_features)(
        .vertexPipelineStoresAndAtomics =
 -         (PAN_ARCH >= 10 && instance->drirc.misc.enable_vertex_pipeline_stores_atomics) ||
 -         instance->drirc.misc.force_enable_shader_atomics,
