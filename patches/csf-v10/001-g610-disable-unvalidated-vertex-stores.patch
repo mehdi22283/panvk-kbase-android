@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH csf-v10] panvk: gate vertex stores on unvalidated Mali-G610
+
+PanProbe on Mali-G610 MC6 (GPU ID 0xa8670000, PAN_ARCH 10, Kbase CSF
+UAPI 1.18) reports incorrect vertex shader atomic return values and
+unexpected side effects for indexed/restart draws when
+vertexPipelineStoresAndAtomics is advertised.
+
+Until this path is validated on G610, do not expose the feature on
+the 0xa867xxxx GPU ID family. Other GPUs retain existing behavior.
+This is a compatibility guard, not a functional implementation fix.
+
+---
+diff --git a/src/panfrost/vulkan/panvk_vX_physical_device.c b/src/panfrost/vulkan/panvk_vX_physical_device.c
+--- a/src/panfrost/vulkan/panvk_vX_physical_device.c
++++ b/src/panfrost/vulkan/panvk_vX_physical_device.c
+@@ -348,4 +348,8 @@ panvk_per_arch(get_physical_device_features)(
+       .vertexPipelineStoresAndAtomics =
+-         (PAN_ARCH >= 10 && instance->drirc.misc.enable_vertex_pipeline_stores_atomics) ||
+-         instance->drirc.misc.force_enable_shader_atomics,
++         ((PAN_ARCH >= 10 && instance->drirc.misc.enable_vertex_pipeline_stores_atomics) ||
++          instance->drirc.misc.force_enable_shader_atomics) &&
++         /* Mali-G610 (0xa867xxxx): VPSA is not validated on this target. */
++         (device->kmod.dev->props.gpu_id & 0xffff0000) != 0xa8670000,
+       .fragmentStoresAndAtomics = true,
+--
+2.45.0
