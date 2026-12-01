@@ -1,0 +1,70 @@
+name: PanVK Mali-G610 Android ARM64 build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "patches/csf-v10/**"
+      - ".github/workflows/build-panvk-g610.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: panvk-g610-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git python3 python3-pip python3-mako ninja-build pkg-config \
+            libdrm-dev libwayland-dev wayland-protocols \
+            libxcb1-dev libxcb-shm0-dev libx11-xcb-dev \
+            binutils file cmake
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          add-to-path: true
+
+      - name: Install Meson
+        run: |
+          python3 -m pip install --user "meson>=1.4.0,<2"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/meson" --version
+
+      - name: Fetch pinned Mesa source
+        run: ./scripts/fetch-mesa.sh
+
+      - name: Apply G610 CSF patches
+        run: ./scripts/apply-patches.sh --profile g610-v10-csf
+
+      - name: Build Android ARM64 driver
+        env:
+          PANVK_JOBS: "2"
+        run: ./scripts/build-android.sh --profile g610-v10-csf --api 29
+
+      - name: Validate shared library
+        run: |
+          ./scripts/validate-binary.sh --abi android dist/android-g610-v10-csf/libvulkan_panfrost.so
+          file dist/android-g610-v10-csf/libvulkan_panfrost.so
+          readelf -h dist/android-g610-v10-csf/libvulkan_panfrost.so
+
+      - name: Upload compiled .so
+        uses: actions/upload-artifact@v4
+        with:
+          name: libvulkan_panfrost-g610-android-arm64
+          path: dist/android-g610-v10-csf/libvulkan_panfrost.so
+          if-no-files-found: error
+          retention-days: 14
