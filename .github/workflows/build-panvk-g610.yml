@@ -40,9 +40,10 @@ jobs:
 
       - name: Install Meson
         run: |
-          python3 -m pip install --user "meson>=1.4.0,<2"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/meson" --version
+          python3 -m venv "$RUNNER_TEMP/meson-venv"
+          "$RUNNER_TEMP/meson-venv/bin/pip" install "meson>=1.4.0,<2"
+          echo "$RUNNER_TEMP/meson-venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/meson-venv/bin/meson" --version
 
       - name: Fetch pinned Mesa source
         run: ./scripts/fetch-mesa.sh
