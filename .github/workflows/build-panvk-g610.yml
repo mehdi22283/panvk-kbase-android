@@ -41,7 +41,7 @@ jobs:
       - name: Install Meson
         run: |
           python3 -m venv "$RUNNER_TEMP/meson-venv"
-          "$RUNNER_TEMP/meson-venv/bin/pip" install "meson>=1.4.0,<2" packaging mako
+          "$RUNNER_TEMP/meson-venv/bin/pip" install "meson>=1.4.0,<2" packaging mako pyyaml
           echo "$RUNNER_TEMP/meson-venv/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/meson-venv/bin/meson" --version
 
